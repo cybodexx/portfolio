@@ -267,14 +267,9 @@ function Desktop() {
       </div>
 
       <div className="absolute top-16 md:top-24 left-1/2 -translate-x-1/2 z-40">
-         <button 
-           onClick={toggleAudio}
-           className={`flex items-center gap-2 px-4 py-2 border backdrop-blur-md ${audioPlaying ? 'border-[#ff003c] text-[#ff003c] bg-[#ff003c]/10' : 'border-[#00f0ff]/50 text-[#00f0ff]/80 hover:bg-[#00f0ff]/10'} transition-all text-xs tracking-widest`}
-         >
-           <Music className="w-4 h-4" />
-           {audioPlaying ? 'DISABLE AMBIENCE' : 'ENABLE AMBIENCE'}
-           {audioPlaying ? <Volume2 className="w-4 h-4 ml-2 animate-pulse" /> : <VolumeX className="w-4 h-4 ml-2" />}
-         </button>
+         <div className="flex flex-col items-center">
+            {/* Kept wrapper for visual consistency if needed, but removing button */}
+         </div>
       </div>
 
       {/* Decorative Side HUDs (Desktop Only) */}
@@ -373,6 +368,30 @@ function Desktop() {
               </motion.button>
             );
           })}
+
+          <div className="w-px h-8 bg-[#00f0ff]/30 mx-1 md:mx-2" />
+
+          <motion.button 
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5, type: "spring" }}
+            onClick={toggleAudio}
+            onMouseEnter={() => audioEngine.playBlip('click')}
+            className={`group relative flex flex-col items-center justify-center w-12 md:w-16 h-12 md:h-16 active:scale-95 transition-transform shrink-0 ${audioPlaying ? 'border-b-2 border-[#ff003c] bg-[#ff003c]/10' : ''}`}
+          >
+            <div className="absolute inset-0 bg-[#00f0ff]/10 clip-angled opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="absolute inset-0 border border-[#00f0ff]/30 clip-angled opacity-0 group-hover:opacity-100 transition-opacity" />
+            {audioPlaying ? (
+              <Volume2 className="w-5 h-5 md:w-7 md:h-7 text-[#ff003c] animate-pulse relative z-10" />
+            ) : (
+              <VolumeX className="w-5 h-5 md:w-7 md:h-7 text-white/50 group-hover:text-[#00f0ff] transition-colors relative z-10" />
+            )}
+            
+            <div className="absolute -top-10 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity bg-black/90 border border-[#00f0ff]/50 text-[#00f0ff] text-[10px] md:text-xs px-2 py-1 clip-angled pointer-events-none z-50">
+              AUDIO_SYSTEM.sys
+            </div>
+          </motion.button>
+
         </div>
       </div>
 

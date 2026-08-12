@@ -5,6 +5,9 @@ export class AudioEngine {
   private gain: GainNode | null = null;
   private lfo: OscillatorNode | null = null;
 
+  private ambientLoopTimeout: number | null = null;
+  private isPlayingAmbient: boolean = false;
+
   init() {
     if (this.ctx) return;
     this.ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
@@ -51,6 +54,65 @@ export class AudioEngine {
     this.lfo.start();
   }
 
+  private playAmbientSpideyNote(index: number) {
+    if (!this.ctx || !this.isPlayingAmbient || !this.gain) return;
+
+    // Ambient Spidey Theme Motif (slowed down, ethereal)
+    const notes = [
+      { freq: 261.63, dur: 4 }, // C4
+      { freq: 329.63, dur: 4 }, // E4
+      { freq: 392.00, dur: 6 }, // G4
+      { freq: 392.00, dur: 4 }, // G4
+      { freq: 493.88, dur: 4 }, // B4
+      { freq: 440.00, dur: 6 }, // A4
+      { freq: 349.23, dur: 4 }, // F4
+      { freq: 261.63, dur: 8 }  // C4
+    ];
+
+    const note = notes[index % notes.length];
+    const now = this.ctx.currentTime;
+    
+    const osc = this.ctx.createOscillator();
+    const gainNode = this.ctx.createGain();
+    
+    osc.type = 'sine';
+    osc.frequency.value = note.freq;
+    
+    // Subtle detune LFO for chorus/ethereal effect
+    const detuneLfo = this.ctx.createOscillator();
+    detuneLfo.type = 'sine';
+    detuneLfo.frequency.value = 0.5;
+    const detuneGain = this.ctx.createGain();
+    detuneGain.gain.value = 10;
+    detuneLfo.connect(detuneGain);
+    detuneGain.connect(osc.detune);
+    detuneLfo.start(now);
+    detuneLfo.stop(now + note.dur + 1);
+    
+    // Filter
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 600;
+    
+    osc.connect(filter);
+    filter.connect(gainNode);
+    gainNode.connect(this.gain);
+    
+    // Slow attack and release for ambient pad feel
+    gainNode.gain.setValueAtTime(0, now);
+    gainNode.gain.linearRampToValueAtTime(0.04, now + note.dur * 0.4);
+    gainNode.gain.setValueAtTime(0.04, now + note.dur * 0.6);
+    gainNode.gain.linearRampToValueAtTime(0, now + note.dur);
+    
+    osc.start(now);
+    osc.stop(now + note.dur);
+    
+    // Schedule next note with slight overlap
+    this.ambientLoopTimeout = window.setTimeout(() => {
+      this.playAmbientSpideyNote(index + 1);
+    }, (note.dur * 0.6) * 1000);
+  }
+
   fadeIn() {
     if (!this.ctx || !this.gain) return;
     this.ctx.resume(); // Ensure context is running (browser policy)
@@ -61,6 +123,11 @@ export class AudioEngine {
     // Slowly open the filter for a "boot up" sound effect over 5 seconds
     if (this.filter) {
       this.filter.frequency.setTargetAtTime(800, this.ctx.currentTime, 1.5);
+    }
+
+    if (!this.isPlayingAmbient) {
+      this.isPlayingAmbient = true;
+      this.playAmbientSpideyNote(0);
     }
   }
 
@@ -169,6 +236,12 @@ export class AudioEngine {
     this.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.5);
     if (this.filter) {
       this.filter.frequency.setTargetAtTime(100, this.ctx.currentTime, 0.5);
+    }
+    
+    this.isPlayingAmbient = false;
+    if (this.ambientLoopTimeout !== null) {
+      clearTimeout(this.ambientLoopTimeout);
+      this.ambientLoopTimeout = null;
     }
   }
 }

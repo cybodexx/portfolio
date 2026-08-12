@@ -23,41 +23,39 @@ export function AiApp({ theme }: { theme: string }) {
   }, [messages]);
 
   const handleSend = async () => {
-    if (!input.trim() || !user) return;
+    if (!input.trim()) return;
     const userMsg = input.trim();
     setInput('');
     setMessages(p => [...p, { role: 'user', text: userMsg }]);
     setLoading(true);
 
     try {
-      const token = await user.getIdToken();
       const res = await fetch('/api/ai/mainframe-chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: userMsg })
       });
-      
+
       if (!res.ok) {
         throw new Error(`HTTP error! status: ${res.status}`);
       }
-      
+
       const contentType = res.headers.get("content-type");
       if (!contentType || !contentType.includes("application/json")) {
         throw new Error("Server returned non-JSON response.");
       }
-      
+
       const data = await res.json();
       
       setMessages(p => [...p, { role: 'ai', text: data.reply || 'ERROR: NEURAL NET UNRESPONSIVE.' }]);
 
       // Log to Firestore
       await addDoc(collection(db, 'mainframe_logs'), {
-        uid: user.uid,
+        uid: user ? user.uid : 'anonymous',
         query: userMsg,
         response: data.reply,
         timestamp: serverTimestamp()
       });
-
     } catch (err) {
       console.error(err);
       setMessages(p => [...p, { role: 'ai', text: 'SYS_ERROR: CONNECTION REFUSED.' }]);
@@ -66,15 +64,13 @@ export function AiApp({ theme }: { theme: string }) {
     }
   };
 
-  if (!user) return <AuthWall theme={theme} title="STARK MAINFRAME" />;
-
   return (
     <div className="flex flex-col h-full bg-[#020101] text-[#00f0ff] font-mono p-4">
       <div className="flex justify-between items-center border-b border-[#00f0ff]/30 pb-2 mb-4">
         <div className="text-sm font-bold flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-[#ff003c]" /> NEURAL_NET_ACTIVE</div>
         <div className="text-xs text-[#00f0ff]/50 flex items-center gap-3">
-          LOGGED IN AS: {user.email?.toUpperCase()}
-          <button onClick={logout} className="text-[#ff003c] hover:underline">DISCONNECT</button>
+          LOGGED IN AS: {user ? user.email?.toUpperCase() : 'GUEST'}
+          {user && <button onClick={logout} className="text-[#ff003c] hover:underline">DISCONNECT</button>}
         </div>
       </div>
       

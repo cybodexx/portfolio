@@ -4,11 +4,7 @@ import { GoogleGenAI } from '@google/genai';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import nodemailer from 'nodemailer';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 // Initialize Firebase Admin (uses default credentials in Google Cloud)
 try {
@@ -20,16 +16,31 @@ try {
   }
 }
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-
-// Nodemailer setup
-const transporter = nodemailer.createTransport({
-  service: 'gmail', // Assuming gmail for the user's email
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
+// Lazy init for Google Gen AI
+let aiClient: GoogleGenAI | null = null;
+function getAi(): GoogleGenAI {
+  if (!aiClient) {
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) throw new Error('GEMINI_API_KEY environment variable is required');
+    aiClient = new GoogleGenAI({ apiKey: key });
   }
-});
+  return aiClient;
+}
+
+// Lazy init for Nodemailer
+let emailTransporter: nodemailer.Transporter | null = null;
+function getTransporter(): nodemailer.Transporter {
+  if (!emailTransporter) {
+    emailTransporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+      }
+    });
+  }
+  return emailTransporter;
+}
 
 async function startServer() {
   const app = express();
@@ -59,12 +70,12 @@ async function startServer() {
   // AI Endpoints
   // -------------------------------------------------------------
 
-  app.post('/api/ai/mainframe-chat', verifyToken, async (req, res) => {
+  app.post('/api/ai/mainframe-chat', async (req, res) => {
     try {
       const { message } = req.body;
       
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.1-pro-preview',
+      const response = await getAi().models.generateContent({
+        model: 'gemini-3.5-flash',
         contents: message,
         config: {
           systemInstruction: "You are the Stark Mainframe AI. You are the AI assistant for Pranav Prajapati, an IT undergraduate at AKGEC, developer, and Python/Django specialist. Respond in a highly tactical, analytical, and slightly snarky robotic tone. Keep responses concise but deeply informative about Pranav's skills, projects (File Share Bot, E-Bookshop), and profile."
@@ -98,7 +109,7 @@ async function startServer() {
         text: `Hello ${name},\n\nYour transmission to Pranav Prajapati has been securely logged.\n\nThank you for reaching out. I'll review your details and connect with you shortly.\n\nBest,\nPranav Prajapati\nInformation Technology Undergraduate`
       };
 
-      await transporter.sendMail(mailOptions);
+      await getTransporter().sendMail(mailOptions);
       
       res.json({ success: true, message: 'Transmission securely delivered and auto-reply sent.' });
     } catch (error: any) {
@@ -108,6 +119,24 @@ async function startServer() {
       } else {
          res.status(500).json({ error: 'Failed to send transmission.' });
       }
+    }
+  });
+
+  app.post('/api/notify-download', async (req, res) => {
+    try {
+      // Send an email to the owner
+      const mailOptions = {
+        from: process.env.EMAIL_USER,
+        to: process.env.EMAIL_USER, // Sending to yourself
+        subject: `Resume Downloaded: Cybodexx Labs`,
+        text: `Hello Pranav,\n\nYour resume was just downloaded from your portfolio terminal.\n\nTime: ${new Date().toLocaleString()}`
+      };
+
+      await getTransporter().sendMail(mailOptions);
+      res.json({ success: true, message: 'Download logged.' });
+    } catch (error: any) {
+      console.error('Resume download notify error:', error);
+      res.status(500).json({ error: 'Failed to log download.' });
     }
   });
 
@@ -127,7 +156,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, () => {
+  app.listen(PORT as number, '0.0.0.0', () => {
     console.log(`Server running on http://0.0.0.0:${PORT}`);
   });
 }

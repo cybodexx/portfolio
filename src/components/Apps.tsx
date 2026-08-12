@@ -282,8 +282,15 @@ export function ContactApp() {
     }
   };
 
-  const handleResumeDownload = () => {
+  const handleResumeDownload = async () => {
     audioEngine.playSpideyTheme();
+    
+    try {
+      // Notify the backend of the download event
+      await fetch('/api/notify-download', { method: 'POST' });
+    } catch (e) {
+      console.error('Failed to notify download event', e);
+    }
     
     // Create a dummy text file to act as a placeholder for a real PDF,
     // since we don't have the actual PDF uploaded in public/
