@@ -1,16 +1,18 @@
 import express from 'express';
 import cors from 'cors';
 import { GoogleGenAI } from '@google/genai';
-import * as admin from 'firebase-admin';
+import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import nodemailer from 'nodemailer';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Initialize Firebase Admin (uses default credentials in Google Cloud)
 try {
-  admin.initializeApp();
+  initializeApp();
   console.log('Firebase Admin initialized');
 } catch (error: any) {
   if (!/already exists/.test(error.message)) {
@@ -19,6 +21,15 @@ try {
 }
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+// Nodemailer setup
+const transporter = nodemailer.createTransport({
+  service: 'gmail', // Assuming gmail for the user's email
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS
+  }
+});
 
 async function startServer() {
   const app = express();
@@ -35,7 +46,7 @@ async function startServer() {
     }
     const token = authHeader.split('Bearer ')[1];
     try {
-      const decodedToken = await admin.auth().verifyIdToken(token);
+      const decodedToken = await getAuth().verifyIdToken(token);
       (req as any).user = decodedToken;
       next();
     } catch (error) {
@@ -56,10 +67,7 @@ async function startServer() {
         model: 'gemini-3.1-pro-preview',
         contents: message,
         config: {
-          thinkingConfig: {
-            thinkingLevel: 'HIGH'
-          },
-          systemInstruction: "You are the Stark Mainframe AI. Respond in a highly tactical, analytical, and slightly snarky robotic tone. Keep responses relatively concise but deeply informative."
+          systemInstruction: "You are the Stark Mainframe AI. You are the AI assistant for Pranav Prajapati, an IT undergraduate at AKGEC, developer, and Python/Django specialist. Respond in a highly tactical, analytical, and slightly snarky robotic tone. Keep responses concise but deeply informative about Pranav's skills, projects (File Share Bot, E-Bookshop), and profile."
         }
       });
       
@@ -70,41 +78,36 @@ async function startServer() {
     }
   });
 
-  app.post('/api/ai/veo-render', verifyToken, async (req, res) => {
+  // -------------------------------------------------------------
+  // Contact Endpoint
+  // -------------------------------------------------------------
+
+  app.post('/api/contact', async (req, res) => {
     try {
-      const { prompt, imageBase64, mimeType } = req.body;
-      
-      const params: any = {
-        model: 'veo-3.1-fast-generate-preview',
-        source: {
-          prompt: prompt,
-        },
-        config: {
-          aspectRatio: '16:9'
-        }
+      const { name, email, message } = req.body;
+
+      if (!name || !email) {
+        return res.status(400).json({ error: 'Name and email are required.' });
+      }
+
+      // Email to the Visitor from the User
+      const mailOptions = {
+        from: process.env.EMAIL_USER,
+        to: email,
+        subject: `Transmission Received: Cybodexx Labs`,
+        text: `Hello ${name},\n\nYour transmission to Pranav Prajapati has been securely logged.\n\nThank you for reaching out. I'll review your details and connect with you shortly.\n\nBest,\nPranav Prajapati\nInformation Technology Undergraduate`
       };
 
-      if (imageBase64) {
-        params.source.image = {
-          imageBytes: imageBase64,
-          mimeType: mimeType || 'image/jpeg'
-        };
-      }
-
-      let operation = await ai.models.generateVideos(params);
+      await transporter.sendMail(mailOptions);
       
-      // Poll if it's a long running operation
-      while (operation.name && !operation.done) {
-        await new Promise(resolve => setTimeout(resolve, 5000));
-        operation = await ai.operations.getVideosOperation({ operation: operation });
-      }
-
-      const videoUri = operation.response?.generatedVideos?.[0]?.video?.uri || operation.generatedVideos?.[0]?.video?.uri || (operation as any).videos?.[0]?.videoUri || (operation as any).videos?.[0]?.uri; 
-      
-      res.json({ videoUri, fullResponse: operation });
+      res.json({ success: true, message: 'Transmission securely delivered and auto-reply sent.' });
     } catch (error: any) {
-      console.error('Veo generation error:', error);
-      res.status(500).json({ error: error.message });
+      console.error('Email sending error:', error);
+      if (error.message && error.message.includes('Invalid login')) {
+         res.status(500).json({ error: 'Email configuration missing or invalid. Please check your Google App Password in Secrets.' });
+      } else {
+         res.status(500).json({ error: 'Failed to send transmission.' });
+      }
     }
   });
 

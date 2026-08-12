@@ -3,7 +3,7 @@ export const PORTFOLIO_DATA = {
   role: "Information Technology Undergraduate",
   headline: "Backend Developer specializing in Python, Django, and MySQL.",
   about:
-    "Information Technology undergraduate with a strong foundation in backend development using Python and Django. Skilled in building reliable web applications and designing efficient database systems with MySQL. Passionate about writing clean, maintainable code and solving real-world problems. Eager to learn, contribute to meaningful projects, and grow as a software developer.",
+    "I am a B.Tech Information Technology student at Ajay Kumar Garg Engineering College with a strong interest in Software Development, Python, Backend Development, and AI-powered applications. I enjoy building real-world projects using Python, Django, MySQL, Git, and GitHub. My projects focus on automation, Telegram bots, file sharing systems, and web applications. Currently, I am improving my Data Structures & Algorithms, backend development, and problem-solving skills while seeking internship opportunities where I can contribute and learn from experienced developers.",
   email: "pranavedu723@gmail.com",
   altEmail: "pranav2513193@akgec.ac.in",
   location: "Varanasi, Uttar Pradesh, India",
@@ -14,17 +14,19 @@ export const PORTFOLIO_DATA = {
   ],
   skills: [
     "Python",
-    "C",
+    "C Programming",
     "Django",
     "MySQL",
     "Git",
-    "GitHub"
+    "GitHub",
+    "REST APIs",
+    "Problem Solving"
   ],
   education: {
     degree: "Bachelor of Technology (B.Tech.) – Information Technology",
     college: "Ajay Kumar Garg Engineering College (AKGEC)",
-    affiliation: "Affiliated to Dr. A.P.J. Abdul Kalam Technical University (AKTU)",
-    status: "Current Year: 2nd Year (1st Sem SGPA: 8.05)"
+    affiliation: "Aug 2025 – Aug 2029",
+    status: "1st Sem SGPA: 8.05 | 2nd Sem SGPA: 7.90"
   },
   projects: [
     {
@@ -32,7 +34,7 @@ export const PORTFOLIO_DATA = {
       title: "File Share Bot",
       description: "Built a backend application using Django to enable secure file sharing and management. Designed and implemented MySQL database schemas to store and organize file metadata efficiently. Developed backend logic for file upload, storage, and retrieval.",
       tags: ["Python", "Django", "MySQL"],
-      link: "https://github.com/cybodexx/filesharebot/tree/main/fileshare",
+      link: "https://github.com/cybodexx/filesharebot",
       image: "https://images.unsplash.com/photo-1618401471353-b98afee0b2eb?q=80&w=2564&auto=format&fit=crop",
     },
     {

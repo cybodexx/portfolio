@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from 'react';
-import { ShieldAlert, Send, Upload, Video, Lock, Loader2 } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { ShieldAlert, Send, Lock, Loader2 } from 'lucide-react';
 import { loginWithGoogle, logout, auth, db } from '../firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { collection, addDoc, serverTimestamp, query, orderBy, limit, getDocs } from 'firebase/firestore';
@@ -36,6 +36,16 @@ export function AiApp({ theme }: { theme: string }) {
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ message: userMsg })
       });
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      
+      const contentType = res.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        throw new Error("Server returned non-JSON response.");
+      }
+      
       const data = await res.json();
       
       setMessages(p => [...p, { role: 'ai', text: data.reply || 'ERROR: NEURAL NET UNRESPONSIVE.' }]);
@@ -102,129 +112,7 @@ export function AiApp({ theme }: { theme: string }) {
   );
 }
 
-export function VeoApp({ theme }: { theme: string }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [prompt, setPrompt] = useState('');
-  const [image, setImage] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [videoUrl, setVideoUrl] = useState<string | null>(null);
-  
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, u => setUser(u));
-    return unsub;
-  }, []);
-
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => setImage(reader.result as string);
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleRender = async () => {
-    if (!prompt || !user) return;
-    setLoading(true);
-    setVideoUrl(null);
-    try {
-      const token = await user.getIdToken();
-      // Remove data:image/xxx;base64, from image if it exists
-      const base64Data = image ? image.split(',')[1] : null;
-      const mimeType = image ? image.split(';')[0].split(':')[1] : null;
-
-      const res = await fetch('/api/ai/veo-render', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ prompt, imageBase64: base64Data, mimeType })
-      });
-      const data = await res.json();
-      if (data.videoUri) {
-        setVideoUrl(data.videoUri);
-        
-        await addDoc(collection(db, 'veo_renders'), {
-          uid: user.uid,
-          prompt,
-          videoUri: data.videoUri,
-          timestamp: serverTimestamp()
-        });
-      } else {
-        alert("Render failed. Check logs.");
-      }
-    } catch (err) {
-      console.error(err);
-      alert("Render failed.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (!user) return <AuthWall theme={theme} title="V.E.O RENDER ENGINE" />;
-
-  return (
-    <div className="flex flex-col h-full bg-[#020101] text-[#00f0ff] font-mono p-6">
-      <div className="text-2xl font-bold mb-2 flex items-center gap-3 tracking-widest border-b border-[#00f0ff]/30 pb-4">
-        <Video className="w-6 h-6 text-[#ff003c]" /> V.E.O RENDER ENGINE
-      </div>
-      
-      <div className="flex-1 flex flex-col md:flex-row gap-6 mt-6">
-        <div className="flex-1 space-y-6">
-           <div>
-             <label className="block text-xs mb-2 opacity-70">1. INPUT DIRECTIVE</label>
-             <textarea 
-               value={prompt}
-               onChange={e => setPrompt(e.target.value)}
-               placeholder="Describe the sequence..."
-               className="w-full h-32 bg-[#00f0ff]/10 border border-[#00f0ff]/50 p-4 text-[#00f0ff] resize-none focus:outline-none focus:border-[#ff003c] transition-colors"
-             />
-           </div>
-           
-           <div>
-             <label className="block text-xs mb-2 opacity-70">2. REFERENCE FRAME (OPTIONAL)</label>
-             <label className="flex items-center justify-center w-full h-32 border-2 border-dashed border-[#00f0ff]/30 hover:border-[#00f0ff] hover:bg-[#00f0ff]/5 transition-all cursor-pointer">
-                {image ? (
-                  <img src={image} className="h-full object-contain mix-blend-screen" />
-                ) : (
-                  <div className="flex flex-col items-center opacity-50">
-                    <Upload className="w-8 h-8 mb-2" />
-                    <span>UPLOAD KEYFRAME</span>
-                  </div>
-                )}
-                <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
-             </label>
-           </div>
-
-           <button 
-             onClick={handleRender} 
-             disabled={loading || !prompt}
-             className="w-full py-4 bg-[#ff003c]/20 border border-[#ff003c] text-[#ff003c] hover:bg-[#ff003c] hover:text-black font-bold tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-           >
-             {loading ? <><Loader2 className="w-5 h-5 animate-spin" /> RENDERING SEQUENCE...</> : 'INITIATE RENDER'}
-           </button>
-        </div>
-        
-        <div className="flex-1 border border-[#00f0ff]/30 bg-[#00f0ff]/5 flex items-center justify-center relative p-2">
-           <div className="absolute top-2 left-2 text-[10px] opacity-50">OUTPUT_MONITOR</div>
-           {videoUrl ? (
-             <video src={videoUrl} controls autoPlay loop className="w-full h-full object-contain" />
-           ) : loading ? (
-             <div className="flex flex-col items-center text-[#ff003c] animate-pulse">
-               <div className="w-16 h-16 border-4 border-dashed border-[#ff003c] rounded-full animate-spin mb-4" />
-               <div className="text-sm tracking-widest">PROCESSING V.E.O. ALGORITHMS...</div>
-             </div>
-           ) : (
-             <div className="opacity-30 flex flex-col items-center">
-               <Video className="w-12 h-12 mb-2" />
-               <span className="text-xs tracking-widest">NO SIGNAL</span>
-             </div>
-           )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function AuthWall({ theme, title }: { theme: string, title: string }) {
+export function AuthWall({ theme, title }: { theme: string, title: string }) {
   return (
     <div className="flex flex-col items-center justify-center h-full bg-[#020101] text-[#ff003c] font-mono p-8 text-center relative overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,0,60,0.1)_0%,transparent_70%)]" />

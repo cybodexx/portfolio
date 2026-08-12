@@ -64,6 +64,106 @@ export class AudioEngine {
     }
   }
 
+  playBlip(type: 'click' | 'open' | 'close' | 'type' | 'easteregg') {
+    if (!this.ctx) return;
+    
+    // Resume context if needed
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+
+    const osc = this.ctx.createOscillator();
+    const gainNode = this.ctx.createGain();
+    
+    osc.connect(gainNode);
+    gainNode.connect(this.ctx.destination);
+    
+    const now = this.ctx.currentTime;
+    
+    if (type === 'click') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(800, now);
+      osc.frequency.exponentialRampToValueAtTime(1200, now + 0.05);
+      gainNode.gain.setValueAtTime(0.05, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } else if (type === 'open') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(300, now);
+      osc.frequency.exponentialRampToValueAtTime(600, now + 0.1);
+      gainNode.gain.setValueAtTime(0.03, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } else if (type === 'close') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(600, now);
+      osc.frequency.exponentialRampToValueAtTime(300, now + 0.1);
+      gainNode.gain.setValueAtTime(0.03, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } else if (type === 'type') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(600 + Math.random() * 200, now);
+      gainNode.gain.setValueAtTime(0.02, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } else if (type === 'easteregg') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.1);
+      osc.frequency.setValueAtTime(880, now + 0.1);
+      osc.frequency.exponentialRampToValueAtTime(1760, now + 0.3);
+      gainNode.gain.setValueAtTime(0.1, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      osc.start(now);
+      osc.stop(now + 0.5);
+    }
+  }
+
+  playSpideyTheme() {
+    if (!this.ctx) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+
+    // Spiderman Theme Motif (approximate Notes)
+    // C4, E4, G4, G4, B4, A4, F4, C4
+    const notes = [
+      { freq: 261.63, time: 0, dur: 0.2 },
+      { freq: 329.63, time: 0.2, dur: 0.2 },
+      { freq: 392.00, time: 0.4, dur: 0.4 },
+      { freq: 392.00, time: 0.8, dur: 0.2 },
+      { freq: 493.88, time: 1.0, dur: 0.2 },
+      { freq: 440.00, time: 1.2, dur: 0.4 },
+      { freq: 349.23, time: 1.6, dur: 0.2 },
+      { freq: 261.63, time: 1.8, dur: 0.6 }
+    ];
+
+    const now = this.ctx.currentTime;
+    
+    notes.forEach(note => {
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const gainNode = this.ctx.createGain();
+      
+      osc.type = 'triangle';
+      osc.frequency.value = note.freq;
+      
+      osc.connect(gainNode);
+      gainNode.connect(this.ctx.destination);
+      
+      gainNode.gain.setValueAtTime(0, now + note.time);
+      gainNode.gain.linearRampToValueAtTime(0.1, now + note.time + 0.05);
+      gainNode.gain.setValueAtTime(0.1, now + note.time + note.dur - 0.05);
+      gainNode.gain.linearRampToValueAtTime(0, now + note.time + note.dur);
+      
+      osc.start(now + note.time);
+      osc.stop(now + note.time + note.dur);
+    });
+  }
+
   fadeOut() {
     if (!this.ctx || !this.gain) return;
     this.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.5);

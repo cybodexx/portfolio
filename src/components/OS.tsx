@@ -1,8 +1,10 @@
-import { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { AboutApp, ProjectsApp, ContactApp } from './Apps';
-import { X, Minus, Maximize2, User, FolderArchive, Radio, ShieldAlert, Fingerprint, Crosshair, Activity, Cpu, Target, Music, Volume2, VolumeX } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence, useMotionValue, useTransform } from 'motion/react';
+import { AboutApp, ProjectsApp, ContactApp, TerminalApp } from './Apps';
+import { AiApp } from './AdvancedApps';
+import { X, Minus, Maximize2, User, FolderArchive, Radio, ShieldAlert, Fingerprint, Crosshair, Activity, Cpu, Target, Music, Volume2, VolumeX, Terminal } from 'lucide-react';
 import { audioEngine } from '../audio';
+import { MascotGuide } from './MascotGuide';
 
 function BootSequence({ onComplete, onStartAudio }: { onComplete: () => void, onStartAudio: () => void }) {
   const [text, setText] = useState("");
@@ -14,6 +16,9 @@ function BootSequence({ onComplete, onStartAudio }: { onComplete: () => void, on
     let i = 0;
     const interval = setInterval(() => {
       setText(fullText.slice(0, i));
+      if (i > 0 && i <= fullText.length && fullText[i-1] !== ' ') {
+         audioEngine.playBlip('type');
+      }
       i++;
       if (i > fullText.length) {
         clearInterval(interval);
@@ -25,11 +30,12 @@ function BootSequence({ onComplete, onStartAudio }: { onComplete: () => void, on
 
   if (!hasStarted) {
     return (
-      <div className="absolute inset-0 z-[100] bg-[#020101] flex flex-col items-center justify-center font-mono text-[#00f0ff] p-8">
+      <div className="absolute inset-0 z-[100] bg-[#020101] flex flex-col items-center justify-center font-mono text-[#00f0ff] p-8 scanline">
         <Fingerprint className="w-24 h-24 text-[#ff003c] animate-pulse drop-shadow-[0_0_20px_rgba(255,0,60,0.8)] mb-8" />
         <button 
           onClick={() => {
             onStartAudio();
+            audioEngine.playBlip('click');
             setHasStarted(true);
           }}
           className="px-8 py-4 border-2 border-[#00f0ff] bg-[#00f0ff]/10 hover:bg-[#00f0ff] hover:text-black font-bold tracking-[0.3em] transition-all shadow-[0_0_20px_rgba(0,240,255,0.4)] uppercase"
@@ -41,7 +47,7 @@ function BootSequence({ onComplete, onStartAudio }: { onComplete: () => void, on
   }
 
   return (
-    <div className="absolute inset-0 z-[100] bg-[#020101] flex items-center justify-center font-mono text-[#00f0ff] p-8">
+    <div className="absolute inset-0 z-[100] bg-[#020101] flex items-center justify-center font-mono text-[#00f0ff] p-8 scanline">
        <div className="max-w-md w-full">
          <div className="relative w-20 h-20 mx-auto mb-8">
            <Fingerprint className="absolute inset-0 w-full h-full text-[#ff003c] animate-pulse drop-shadow-[0_0_20px_rgba(255,0,60,0.8)]" />
@@ -56,16 +62,108 @@ function BootSequence({ onComplete, onStartAudio }: { onComplete: () => void, on
   );
 }
 
+function Particles() {
+  const [particles, setParticles] = useState<{ id: number, left: string, animationDuration: string, delay: string }[]>([]);
+  
+  useEffect(() => {
+    const p = [];
+    for (let i = 0; i < 40; i++) {
+      p.push({
+        id: i,
+        left: `${Math.random() * 100}%`,
+        animationDuration: `${10 + Math.random() * 20}s`,
+        delay: `${Math.random() * 5}s`
+      });
+    }
+    setParticles(p);
+  }, []);
+
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none z-0 mix-blend-screen">
+      {particles.map(p => (
+        <div 
+          key={p.id}
+          className="absolute bottom-[-10px] w-1 h-1 bg-[#00f0ff] rounded-full opacity-0 shadow-[0_0_8px_#00f0ff]"
+          style={{
+            left: p.left,
+            animation: `floatUp ${p.animationDuration} ${p.delay} linear infinite`
+          }}
+        />
+      ))}
+      <style>{`
+        @keyframes floatUp {
+          0% { transform: translateY(0); opacity: 0; }
+          10% { opacity: 0.8; }
+          90% { opacity: 0.8; }
+          100% { transform: translateY(-100vh); opacity: 0; }
+        }
+        @keyframes flash {
+          0% { opacity: 0; }
+          10% { opacity: 1; }
+          100% { opacity: 0; }
+        }
+        @keyframes glitchTitle {
+          0%, 100% { transform: translate(0); opacity: 0; }
+          20% { transform: translate(-2px, 1px); opacity: 0.5; }
+          40% { transform: translate(2px, -1px); opacity: 0.8; }
+          60% { transform: translate(-1px, 2px); opacity: 0.3; }
+          80% { transform: translate(1px, -2px); opacity: 0.9; }
+        }
+      `}</style>
+    </div>
+  );
+}
+
 function Desktop() {
   const [windows, setWindows] = useState([
-    { id: 'about', title: 'WHOAMI_PRANAV.dat', isOpen: false, zIndex: 1, icon: User },
-    { id: 'projects', title: 'CYBO_PROJECTS.exe', isOpen: false, zIndex: 2, icon: FolderArchive },
-    { id: 'contact', title: 'COMM_LINK.sys', isOpen: false, zIndex: 3, icon: Radio }
+    { id: 'about', title: 'WHOAMI_PRANAV.dat', isOpen: false, isMinimized: false, isMaximized: false, zIndex: 1, icon: User },
+    { id: 'projects', title: 'CYBO_PROJECTS.exe', isOpen: false, isMinimized: false, isMaximized: false, zIndex: 2, icon: FolderArchive },
+    { id: 'contact', title: 'COMM_LINK.sys', isOpen: false, isMinimized: false, isMaximized: false, zIndex: 3, icon: Radio },
+    { id: 'ai', title: 'STARK_MAINFRAME.exe', isOpen: false, isMinimized: false, isMaximized: false, zIndex: 4, icon: ShieldAlert },
+    { id: 'terminal', title: 'ROOT_SHELL.exe', isOpen: false, isMinimized: false, isMaximized: false, zIndex: 6, icon: Terminal },
+    { id: 'easteregg', title: 'CLASSIFIED_FILE.dat', isOpen: false, isMinimized: false, isMaximized: false, zIndex: 7, icon: Crosshair }
   ]);
   const [activeZ, setActiveZ] = useState(10);
   const desktopRef = useRef<HTMLDivElement>(null);
   const [time, setTime] = useState(new Date().toLocaleTimeString());
   const [audioPlaying, setAudioPlaying] = useState(true);
+  const [konamiActivated, setKonamiActivated] = useState(false);
+
+  // Parallax tracking
+  const mouseX = useMotionValue(typeof window !== 'undefined' ? window.innerWidth / 2 : 0);
+  const mouseY = useMotionValue(typeof window !== 'undefined' ? window.innerHeight / 2 : 0);
+  const bgX = useTransform(mouseX, [0, typeof window !== 'undefined' ? window.innerWidth : 1000], [20, -20]);
+  const bgY = useTransform(mouseY, [0, typeof window !== 'undefined' ? window.innerHeight : 1000], [20, -20]);
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      mouseX.set(e.clientX);
+      mouseY.set(e.clientY);
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, [mouseX, mouseY]);
+
+  // Konami Code
+  useEffect(() => {
+    const konamiCode = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+    let konamiIndex = 0;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === konamiCode[konamiIndex]) {
+        konamiIndex++;
+        if (konamiIndex === konamiCode.length) {
+          setKonamiActivated(true);
+          audioEngine.playBlip('easteregg');
+          openWindow('easteregg');
+          konamiIndex = 0;
+        }
+      } else {
+        konamiIndex = 0;
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => setTime(new Date().toLocaleTimeString()), 1000);
@@ -73,6 +171,7 @@ function Desktop() {
   }, []);
 
   const toggleAudio = () => {
+    audioEngine.playBlip('click');
     if (audioPlaying) {
       audioEngine.fadeOut();
     } else {
@@ -83,22 +182,40 @@ function Desktop() {
   };
 
   const openWindow = (id: string) => {
+    audioEngine.playBlip('open');
     setActiveZ(prev => prev + 1);
     setWindows(prev => prev.map(w => 
-      w.id === id ? { ...w, isOpen: true, zIndex: activeZ + 1 } : w
+      w.id === id ? { ...w, isOpen: true, isMinimized: false, zIndex: activeZ + 1 } : w
     ));
   };
 
   const closeWindow = (id: string) => {
+    audioEngine.playBlip('close');
     setWindows(prev => prev.map(w => 
-      w.id === id ? { ...w, isOpen: false } : w
+      w.id === id ? { ...w, isOpen: false, isMinimized: false } : w
+    ));
+  };
+  
+  const minimizeWindow = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    audioEngine.playBlip('close');
+    setWindows(prev => prev.map(w => 
+      w.id === id ? { ...w, isMinimized: true } : w
+    ));
+  };
+
+  const maximizeWindow = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    audioEngine.playBlip('open');
+    setWindows(prev => prev.map(w => 
+      w.id === id ? { ...w, isMaximized: !w.isMaximized, isMinimized: false, zIndex: activeZ + 1 } : w
     ));
   };
 
   const focusWindow = (id: string) => {
     setActiveZ(prev => prev + 1);
     setWindows(prev => prev.map(w => 
-      w.id === id ? { ...w, zIndex: activeZ + 1 } : w
+      w.id === id ? { ...w, zIndex: activeZ + 1, isMinimized: false } : w
     ));
   };
 
@@ -218,59 +335,104 @@ function Desktop() {
 
       {/* Center Floating Dock */}
       <div className="absolute bottom-6 md:bottom-12 left-1/2 -translate-x-1/2 z-50">
-        <div className="relative flex items-center gap-4 md:gap-8 p-3 md:p-4 bg-[#020101]/80 backdrop-blur-2xl border-t border-b border-[#00f0ff]/40 clip-angled shadow-[0_0_30px_rgba(0,240,255,0.15)]">
+        <div className="relative flex items-center gap-2 md:gap-4 p-2 md:p-3 bg-[#020101]/80 backdrop-blur-2xl border-t border-b border-[#00f0ff]/40 clip-angled shadow-[0_0_30px_rgba(0,240,255,0.15)] overflow-x-auto max-w-[95vw] hide-scrollbar">
           
           {/* Decorative ends */}
           <div className="absolute left-0 top-0 bottom-0 w-2 bg-[#ff003c] opacity-80" />
           <div className="absolute right-0 top-0 bottom-0 w-2 bg-[#00f0ff] opacity-80" />
 
-          {windows.map(w => {
+          {windows.filter(w => w.id !== 'easteregg').map((w, i) => {
             const Icon = w.icon;
             return (
-              <button 
+              <motion.button 
                 key={w.id} 
-                onClick={() => openWindow(w.id)}
-                className="group relative flex flex-col items-center justify-center w-12 md:w-16 h-12 md:h-16 active:scale-95 transition-transform"
+                initial={{ opacity: 0, y: 50 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.1, type: "spring" }}
+                onClick={() => {
+                  if (!w.isOpen) openWindow(w.id);
+                  else if (w.isMinimized) {
+                    setWindows(prev => prev.map(p => p.id === w.id ? { ...p, isMinimized: false, zIndex: activeZ + 1 } : p));
+                    setActiveZ(z => z + 1);
+                    audioEngine.playBlip('open');
+                  }
+                  else focusWindow(w.id);
+                }}
+                onMouseEnter={() => audioEngine.playBlip('click')}
+                className={`group relative flex flex-col items-center justify-center w-12 md:w-16 h-12 md:h-16 active:scale-95 transition-transform shrink-0 ${w.isOpen && !w.isMinimized ? 'border-b-2 border-[#00f0ff] bg-[#00f0ff]/10' : ''}`}
               >
-                <div className="absolute inset-0 bg-[#00f0ff]/10 clip-angled group-hover:bg-[#ff003c]/20 transition-colors" />
-                <div className="absolute inset-0 border border-[#00f0ff]/30 clip-angled group-hover:border-[#ff003c] transition-colors shadow-[0_0_10px_rgba(0,240,255,0)] group-hover:shadow-[0_0_20px_rgba(255,0,60,0.4)]" />
-                <Icon className="w-5 h-5 md:w-7 md:h-7 text-[#00f0ff] group-hover:text-[#ff003c] transition-colors relative z-10" />
+                <div className="absolute inset-0 bg-[#00f0ff]/10 clip-angled opacity-0 group-hover:opacity-100 transition-opacity" />
+                <div className="absolute inset-0 border border-[#00f0ff]/30 clip-angled opacity-0 group-hover:opacity-100 transition-opacity shadow-[0_0_10px_rgba(0,240,255,0)] group-hover:shadow-[0_0_20px_rgba(0,240,255,0.4)]" />
+                <Icon className={`w-5 h-5 md:w-7 md:h-7 transition-colors relative z-10 ${w.isOpen ? 'text-[#00f0ff]' : 'text-white/50 group-hover:text-[#00f0ff]'}`} />
                 
                 {/* Tooltip */}
-                <div className="absolute -top-10 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity bg-black/90 border border-[#ff003c]/50 text-[#ff003c] text-[10px] md:text-xs px-2 py-1 clip-angled pointer-events-none">
+                <div className="absolute -top-10 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity bg-black/90 border border-[#00f0ff]/50 text-[#00f0ff] text-[10px] md:text-xs px-2 py-1 clip-angled pointer-events-none z-50">
                   {w.title}
                 </div>
-              </button>
+                {w.isOpen && <div className="absolute bottom-1 w-1 h-1 bg-[#00f0ff] rounded-full shadow-[0_0_5px_#00f0ff]" />}
+              </motion.button>
             );
           })}
         </div>
       </div>
 
+      {/* Taskbar (for minimized windows) */}
+      {windows.some(w => w.isMinimized) && (
+        <div className="absolute bottom-28 md:bottom-36 left-1/2 -translate-x-1/2 z-50 flex gap-2 p-1 bg-[#020101]/80 border border-[#ff003c]/30 backdrop-blur-md rounded-full shadow-[0_0_20px_rgba(255,0,60,0.1)]">
+           {windows.filter(w => w.isMinimized).map(w => (
+             <button 
+               key={`taskbar-${w.id}`}
+               onClick={() => {
+                 audioEngine.playBlip('open');
+                 setWindows(prev => prev.map(p => p.id === w.id ? { ...p, isMinimized: false, zIndex: activeZ + 1 } : p));
+                 setActiveZ(z => z + 1);
+               }}
+               className="flex items-center gap-2 px-3 py-1.5 rounded-full hover:bg-[#ff003c]/20 text-[#ff003c]/70 hover:text-[#ff003c] transition-all text-xs tracking-widest border border-transparent hover:border-[#ff003c]/50"
+             >
+               <w.icon className="w-3 h-3" />
+               <span className="hidden md:inline">{w.title}</span>
+             </button>
+           ))}
+        </div>
+      )}
+
       {/* Windows */}
       <AnimatePresence>
-        {windows.map(w => w.isOpen && (
+        {windows.filter(w => w.isOpen && !w.isMinimized).map(w => (
           <motion.div
             key={w.id}
-            drag
+            drag={!w.isMaximized}
             dragConstraints={desktopRef}
             dragMomentum={false}
             onPointerDown={() => focusWindow(w.id)}
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
+            animate={{ 
+              opacity: 1, 
+              scale: 1, 
+              y: 0,
+              width: w.isMaximized ? '100vw' : undefined,
+              height: w.isMaximized ? '100dvh' : undefined,
+              left: w.isMaximized ? 0 : undefined,
+              top: w.isMaximized ? 0 : undefined,
+              x: w.isMaximized ? 0 : undefined
+            }}
             exit={{ opacity: 0, scale: 0.95, filter: 'blur(10px)' }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.2, type: 'spring', stiffness: 300, damping: 25 }}
             style={{ zIndex: w.zIndex }}
-            className="absolute top-2 md:top-20 left-2 md:left-1/4 w-[calc(100%-16px)] md:w-[700px] lg:w-[800px] h-[calc(100dvh-120px)] md:h-[65vh] bg-[#020101]/95 backdrop-blur-3xl border border-[#ff003c]/40 flex flex-col shadow-[0_0_50px_rgba(255,0,60,0.15)] overflow-hidden clip-angled"
+            className={`absolute bg-[#020101]/95 backdrop-blur-3xl border border-[#00f0ff]/40 flex flex-col shadow-[0_0_50px_rgba(0,240,255,0.15)] overflow-hidden transition-shadow active:shadow-[0_20px_80px_rgba(0,240,255,0.3)] ${w.isMaximized ? 'rounded-none' : 'clip-angled top-2 md:top-20 left-2 md:left-1/4 w-[calc(100%-16px)] md:w-[700px] lg:w-[800px] h-[calc(100dvh-120px)] md:h-[65vh]'}`}
           >
             {/* Window Header */}
-            <div className="h-10 bg-[linear-gradient(90deg,rgba(255,0,60,0.2)_0%,transparent_50%,rgba(0,240,255,0.1)_100%)] border-b border-[#ff003c]/50 flex items-center justify-between px-4 cursor-grab active:cursor-grabbing">
+            <div className="h-10 bg-[linear-gradient(90deg,rgba(0,240,255,0.2)_0%,transparent_50%,rgba(255,0,60,0.1)_100%)] border-b border-[#00f0ff]/50 flex items-center justify-between px-4 cursor-grab active:cursor-grabbing">
               <div className="flex items-center gap-3">
-                <w.icon className="w-4 h-4 text-[#ff003c]" />
-                <span className="text-xs font-bold tracking-widest text-[#ff003c] drop-shadow-[0_0_5px_rgba(255,0,60,0.8)]">{w.title}</span>
+                <w.icon className="w-4 h-4 text-[#00f0ff]" />
+                <span className="text-xs font-bold tracking-widest text-[#00f0ff] drop-shadow-[0_0_5px_rgba(0,240,255,0.8)] relative group">
+                  {w.title}
+                  {activeZ === w.zIndex && <span className="absolute inset-0 bg-[#ff003c] mix-blend-screen opacity-0 animate-[glitch_2s_infinite]" />}
+                </span>
               </div>
               <div className="flex items-center gap-3">
-                <button className="text-[#00f0ff]/50 hover:text-[#00f0ff] hidden md:block transition-colors"><Minus className="w-4 h-4" /></button>
-                <button className="text-[#00f0ff]/50 hover:text-[#00f0ff] hidden md:block transition-colors"><Maximize2 className="w-4 h-4" /></button>
+                <button onClick={(e) => minimizeWindow(w.id, e)} className="text-[#00f0ff]/50 hover:text-[#00f0ff] transition-colors p-1"><Minus className="w-4 h-4" /></button>
+                <button onClick={(e) => maximizeWindow(w.id, e)} className="text-[#00f0ff]/50 hover:text-[#00f0ff] transition-colors p-1 hidden sm:block"><Maximize2 className="w-4 h-4" /></button>
                 <button 
                   onClick={(e) => { e.stopPropagation(); closeWindow(w.id); }} 
                   className="text-[#ff003c]/70 hover:text-[#ff003c] bg-[#ff003c]/10 hover:bg-[#ff003c]/30 p-1 rounded transition-colors border border-transparent hover:border-[#ff003c]"
@@ -288,10 +450,20 @@ function Desktop() {
               {w.id === 'about' && <AboutApp />}
               {w.id === 'projects' && <ProjectsApp />}
               {w.id === 'contact' && <ContactApp />}
+              {w.id === 'terminal' && <TerminalApp />}
+              {w.id === 'ai' && <AiApp theme="dark" />}
+              {w.id === 'easteregg' && (
+                <div className="flex flex-col items-center justify-center h-full p-8 text-center bg-[#ff003c]/5">
+                  <Crosshair className="w-24 h-24 text-[#00f0ff] animate-[spin_2s_linear_infinite] mb-8" />
+                  <h2 className="text-3xl text-white font-black tracking-[0.4em] mb-4 uppercase text-[#00f0ff] drop-shadow-[0_0_10px_#00f0ff]">TOP SECRET</h2>
+                  <p className="text-lg tracking-widest text-white/80">KONAMI SEQUENCE ACCEPTED.</p>
+                  <p className="text-xs text-[#ff003c] mt-4 tracking-widest border border-[#ff003c] p-2 bg-[#ff003c]/10">ACHIEVEMENT UNLOCKED: THE ARCHIVER</p>
+                </div>
+              )}
             </div>
             
             {/* Window Footer Accent */}
-            <div className="h-1 bg-gradient-to-r from-[#ff003c] via-transparent to-[#00f0ff] opacity-50" />
+            <div className="h-1 bg-gradient-to-r from-[#00f0ff] via-transparent to-[#ff003c] opacity-50" />
           </motion.div>
         ))}
       </AnimatePresence>
