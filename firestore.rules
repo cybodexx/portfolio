@@ -3,7 +3,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /mainframe_logs/{document=**} {
       allow create: if request.resource.data.uid == 'anonymous' || (request.auth != null && request.resource.data.uid == request.auth.uid);
-      allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.uid;
+      allow read, update, delete: if request.auth != null;
+    }
+    match /site_visits/{document=**} {
+      allow create: if true;
+      allow read: if request.auth != null; 
     }
     match /veo_renders/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == resource.data.uid;

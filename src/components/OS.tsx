@@ -4,6 +4,8 @@ import { AboutApp, ProjectsApp, ContactApp, TerminalApp } from './Apps';
 import { AiApp } from './AdvancedApps';
 import { X, Minus, Maximize2, User, FolderArchive, Radio, ShieldAlert, Fingerprint, Crosshair, Activity, Cpu, Target, Music, Volume2, VolumeX, Terminal } from 'lucide-react';
 import { audioEngine } from '../audio';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '../firebase';
 import { MascotGuide } from './MascotGuide';
 
 function BootSequence({ onComplete, onStartAudio }: { onComplete: () => void, onStartAudio: () => void }) {
@@ -115,6 +117,20 @@ function Particles() {
 }
 
 function Desktop() {
+  useEffect(() => {
+    const logVisit = async () => {
+      try {
+        const lastVisit = localStorage.getItem('last_visit');
+        const now = Date.now();
+        if (!lastVisit || now - parseInt(lastVisit) > 1000 * 60 * 60) {
+          await addDoc(collection(db, 'site_visits'), { timestamp: serverTimestamp(), userAgent: navigator.userAgent });
+          localStorage.setItem('last_visit', now.toString());
+        }
+      } catch (e) {}
+    };
+    logVisit();
+  }, []);
+
   const [windows, setWindows] = useState([
     { id: 'about', title: 'WHOAMI_PRANAV.dat', isOpen: false, isMinimized: false, isMaximized: false, zIndex: 1, icon: User },
     { id: 'projects', title: 'CYBO_PROJECTS.exe', isOpen: false, isMinimized: false, isMaximized: false, zIndex: 2, icon: FolderArchive },
