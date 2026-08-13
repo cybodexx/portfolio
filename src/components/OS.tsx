@@ -406,7 +406,7 @@ function Desktop() {
                  setWindows(prev => prev.map(p => p.id === w.id ? { ...p, isMinimized: false, zIndex: activeZ + 1 } : p));
                  setActiveZ(z => z + 1);
                }}
-               className="flex items-center gap-2 px-3 py-1.5 rounded-full hover:bg-[#ff003c]/20 text-[#ff003c]/70 hover:text-[#ff003c] transition-all text-xs tracking-widest border border-transparent hover:border-[#ff003c]/50"
+               className="flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-full hover:bg-[#ff003c]/20 text-[#ff003c]/70 hover:text-[#ff003c] transition-all text-xs tracking-widest border border-transparent hover:border-[#ff003c]/50"
              >
                <w.icon className="w-3 h-3" />
                <span className="hidden md:inline">{w.title}</span>
@@ -441,22 +441,22 @@ function Desktop() {
             className={`absolute bg-[#020101]/95 backdrop-blur-3xl border border-[#00f0ff]/40 flex flex-col shadow-[0_0_50px_rgba(0,240,255,0.15)] overflow-hidden transition-shadow active:shadow-[0_20px_80px_rgba(0,240,255,0.3)] ${w.isMaximized ? 'rounded-none' : 'clip-angled top-2 md:top-20 left-2 md:left-1/4 w-[calc(100%-16px)] md:w-[700px] lg:w-[800px] h-[calc(100dvh-120px)] md:h-[65vh]'}`}
           >
             {/* Window Header */}
-            <div className="h-10 bg-[linear-gradient(90deg,rgba(0,240,255,0.2)_0%,transparent_50%,rgba(255,0,60,0.1)_100%)] border-b border-[#00f0ff]/50 flex items-center justify-between px-4 cursor-grab active:cursor-grabbing">
-              <div className="flex items-center gap-3">
-                <w.icon className="w-4 h-4 text-[#00f0ff]" />
-                <span className="text-xs font-bold tracking-widest text-[#00f0ff] drop-shadow-[0_0_5px_rgba(0,240,255,0.8)] relative group">
+            <div className="h-12 bg-[linear-gradient(90deg,rgba(0,240,255,0.2)_0%,transparent_50%,rgba(255,0,60,0.1)_100%)] border-b border-[#00f0ff]/50 flex items-center justify-between px-2 md:px-4 cursor-grab active:cursor-grabbing">
+              <div className="flex items-center gap-3 pl-2">
+                <w.icon className="w-5 h-5 text-[#00f0ff]" />
+                <span className="text-xs md:text-sm font-bold tracking-widest text-[#00f0ff] drop-shadow-[0_0_5px_rgba(0,240,255,0.8)] relative group">
                   {w.title}
                   {activeZ === w.zIndex && <span className="absolute inset-0 bg-[#ff003c] mix-blend-screen opacity-0 animate-[glitch_2s_infinite]" />}
                 </span>
               </div>
-              <div className="flex items-center gap-3">
-                <button onClick={(e) => minimizeWindow(w.id, e)} className="text-[#00f0ff]/50 hover:text-[#00f0ff] transition-colors p-1"><Minus className="w-4 h-4" /></button>
-                <button onClick={(e) => maximizeWindow(w.id, e)} className="text-[#00f0ff]/50 hover:text-[#00f0ff] transition-colors p-1 hidden sm:block"><Maximize2 className="w-4 h-4" /></button>
+              <div className="flex items-center gap-1">
+                <button onClick={(e) => minimizeWindow(w.id, e)} className="text-[#00f0ff]/50 hover:text-[#00f0ff] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center rounded"><Minus className="w-5 h-5" /></button>
+                <button onClick={(e) => maximizeWindow(w.id, e)} className="text-[#00f0ff]/50 hover:text-[#00f0ff] transition-colors min-w-[44px] min-h-[44px] items-center justify-center rounded hidden sm:flex"><Maximize2 className="w-5 h-5" /></button>
                 <button 
                   onClick={(e) => { e.stopPropagation(); closeWindow(w.id); }} 
-                  className="text-[#ff003c]/70 hover:text-[#ff003c] bg-[#ff003c]/10 hover:bg-[#ff003c]/30 p-1 rounded transition-colors border border-transparent hover:border-[#ff003c]"
+                  className="text-[#ff003c]/70 hover:text-[#ff003c] bg-[#ff003c]/10 hover:bg-[#ff003c]/30 min-w-[44px] min-h-[44px] flex items-center justify-center rounded transition-colors border border-transparent hover:border-[#ff003c]"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
             </div>

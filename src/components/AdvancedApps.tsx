@@ -98,7 +98,7 @@ export function AiApp({ theme }: { theme: string }) {
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && handleSend()}
           placeholder="ENTER DIRECTIVE..."
-          className="flex-1 bg-[#00f0ff]/10 border border-[#00f0ff]/50 p-3 text-[#00f0ff] placeholder-[#00f0ff]/30 focus:outline-none focus:border-[#00f0ff] focus:shadow-[0_0_15px_rgba(0,240,255,0.3)] transition-all"
+          className="flex-1 bg-[#00f0ff]/10 border border-[#00f0ff]/50 p-3 text-base md:text-sm text-[#00f0ff] placeholder-[#00f0ff]/30 focus:outline-none focus:border-[#00f0ff] focus:shadow-[0_0_15px_rgba(0,240,255,0.3)] transition-all"
         />
         <button onClick={handleSend} disabled={loading} className="px-6 bg-[#00f0ff]/20 border border-[#00f0ff] hover:bg-[#00f0ff] hover:text-black transition-all flex items-center justify-center">
           <Send className="w-5 h-5" />

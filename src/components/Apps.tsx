@@ -104,7 +104,7 @@ export function TerminalApp() {
           ))}
           <div ref={endRef} />
        </div>
-       <div className="flex items-center gap-2 tracking-widest uppercase text-sm">
+       <div className="flex items-center gap-2 tracking-widest uppercase text-base md:text-sm">
           <span className="text-[#ff003c]">root@cybo-os:~$</span>
           <input 
             type="text" 
@@ -292,24 +292,11 @@ export function ContactApp() {
       console.error('Failed to notify download event', e);
     }
     
-    // Create a dummy text file to act as a placeholder for a real PDF,
-    // since we don't have the actual PDF uploaded in public/
-    const blob = new Blob([
-      `PRANAV PRAJAPATI
-Information Technology Undergraduate
-Varanasi, Uttar Pradesh, India
-pranavedu723@gmail.com
----
-RESUME DATA LOADED SUCCESSFULLY.
-(Please replace this placeholder with actual PDF in production)`
-    ], { type: 'text/plain' });
-    
-    const url = URL.createObjectURL(blob);
+    // Download the actual PDF from the public folder
     const a = document.createElement('a');
-    a.href = url;
-    a.download = 'Pranav_Prajapati_Resume.txt';
+    a.href = '/resume.pdf';
+    a.download = 'Pranav_Prajapati_Resume.pdf';
     a.click();
-    URL.revokeObjectURL(url);
   };
 
   return (
@@ -329,11 +316,11 @@ RESUME DATA LOADED SUCCESSFULLY.
          <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-left">
            <div>
              <label className="text-[10px] text-[#00f0ff] tracking-widest uppercase mb-1 block">Visitor Name</label>
-             <input required type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full bg-black/50 border border-[#00f0ff]/30 p-2 text-[#00f0ff] text-sm focus:outline-none focus:border-[#00f0ff]" placeholder="JOHN DOE" />
+             <input required type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full bg-black/50 border border-[#00f0ff]/30 p-3 text-[#00f0ff] text-base md:text-sm focus:outline-none focus:border-[#00f0ff]" placeholder="JOHN DOE" />
            </div>
            <div>
              <label className="text-[10px] text-[#00f0ff] tracking-widest uppercase mb-1 block">Visitor Email</label>
-             <input required type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full bg-black/50 border border-[#00f0ff]/30 p-2 text-[#00f0ff] text-sm focus:outline-none focus:border-[#00f0ff]" placeholder="JOHN@EXAMPLE.COM" />
+             <input required type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full bg-black/50 border border-[#00f0ff]/30 p-3 text-[#00f0ff] text-base md:text-sm focus:outline-none focus:border-[#00f0ff]" placeholder="JOHN@EXAMPLE.COM" />
            </div>
            <button disabled={status === 'loading'} type="submit" className="mt-2 w-full py-3 bg-[#00f0ff]/10 border border-[#00f0ff] text-[#00f0ff] font-bold tracking-widest uppercase text-xs hover:bg-[#00f0ff] hover:text-black transition-all">
              {status === 'loading' ? 'TRANSMITTING...' : status === 'success' ? 'TRANSMISSION SENT' : 'SEND TRANSMISSION'}
