@@ -10,6 +10,8 @@ A futuristic, highly interactive terminal and desktop OS style portfolio for Pra
 
 ## One-Click Deploy
 
+check here whoamipranav.ai.studio
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy)
 
 ## Required Environment Variables (Secrets)
